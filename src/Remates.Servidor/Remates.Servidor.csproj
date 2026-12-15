@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Remates.Servidor</RootNamespace>
+    <AssemblyName>Remates</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Icono del .exe: si existe icono.ico junto a este archivo se incrusta al compilar; si no, se compila sin icono. -->
+    <ApplicationIcon Condition="Exists('$(MSBuildProjectDirectory)\icono.ico')">icono.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Remates.Dominio\Remates.Dominio.csproj" />
+    <ProjectReference Include="..\Remates.Almacen\Remates.Almacen.csproj" />
+  </ItemGroup>
+
+</Project>

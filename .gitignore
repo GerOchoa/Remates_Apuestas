@@ -1,0 +1,8 @@
+bin/
+obj/
+publicado/
+datos/
+node_modules/
+*.user
+.vs/
+*.suo

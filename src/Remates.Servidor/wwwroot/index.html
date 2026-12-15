@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remates</title>
+  <link id="iconoDePagina" rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="estilos.css">
+  <script>
+    // Modo claro/oscuro: se aplica ANTES de pintar para que no parpadee. Oscuro por defecto;
+    // lo que se elige con el botón del encabezado se recuerda en esta PC.
+    (function () {
+      var tema = 'oscuro';
+      try { tema = localStorage.getItem('tema') === 'claro' ? 'claro' : 'oscuro'; } catch (e) { /* sin almacenamiento: oscuro */ }
+      document.documentElement.setAttribute('data-theme', tema === 'claro' ? 'light' : 'dark');
+    })();
+    function alternarTema() {
+      var claro = document.documentElement.getAttribute('data-theme') !== 'light';
+      document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
+      try { localStorage.setItem('tema', claro ? 'claro' : 'oscuro'); } catch (e) { /* no se pudo recordar */ }
+      var boton = document.getElementById('btnTema');
+      if (boton) boton.title = claro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+      logoDelDesarrollador();
+    }
+    // Logo del pie: si existen logo-oscuro.png / logo-claro.png se usa el que corresponde al modo;
+    // si no, el logo.png de siempre.
+    function logoDelDesarrollador() {
+      var img = document.getElementById('logoDesarrollador');
+      if (!img) return;
+      var especifico = 'logo-' + (document.documentElement.getAttribute('data-theme') === 'light' ? 'claro' : 'oscuro') + '.png';
+      var prueba = new Image();
+      prueba.onload = function () { img.src = especifico; img.style.display = ''; };
+      prueba.onerror = function () { img.src = 'logo.png'; img.style.display = ''; };
+      prueba.src = especifico;
+    }
+    // Si el icono de la aplicación (icono.png) está en la carpeta, se usa también en la pestaña y en la pantalla.
+    (function () {
+      var prueba = new Image();
+      prueba.onload = function () {
+        var link = document.getElementById('iconoDePagina');
+        link.href = 'icono.png'; link.type = 'image/png';
+        document.querySelectorAll('img.logo').forEach(function (img) { img.src = 'icono.png'; img.classList.remove('oculto'); });
+      };
+      prueba.src = 'icono.png';
+    })();
+  </script>
+</head>
+<body>
+
+<!-- ==================================================== CÓDIGO DE USO -->
+<div id="gaCodigoDeUso" class="gate oculto">
+  <div class="gate-caja gate-caja-licencia">
+    <img class="logo oculto" alt="">
+    <h1>Remates</h1>
+    <p>Para usar el sistema hace falta un <b>archivo de licencia</b> para este equipo.</p>
+
+    <div class="campo gate-id-equipo">
+      <label for="gaIdEquipo">ID de este equipo (mandáselo a quien te entregó el sistema)</label>
+      <div class="gate-id-equipo-fila">
+        <input id="gaIdEquipo" readonly>
+        <button id="gaBtnCopiarId" type="button" class="secundario" title="Copiar">Copiar</button>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="gaArchivoLic">Archivo de licencia (.lic)</label>
+      <input id="gaArchivoLic" type="file" accept=".lic,application/json">
+    </div>
+    <button id="gaBtnCargarLic" class="principal">Cargar licencia</button>
+    <p id="gaMensaje" class="ayuda"></p>
+
+    <details class="gate-codigo-viejo">
+      <summary>código corto</summary>
+      <div class="campo">
+        <label for="gaCodigo">Código de uso</label>
+        <input id="gaCodigo" autocomplete="off" placeholder="XXXX-XXXX-XXXXX" maxlength="24">
+      </div>
+      <button id="gaBtnActivar" class="secundario">Activar código</button>
+    </details>
+  </div>
+</div>
+
+<!-- ===================================================== ACCESO POR RED -->
+<div id="gaAcceso" class="gate oculto">
+  <div class="gate-caja">
+    <img class="logo oculto" alt="">
+    <h1>Remates</h1>
+    <p>Para usar el sistema desde esta terminal hace falta el <b>código de acceso</b>.</p>
+    <div class="campo">
+      <label for="gaAccesoCodigo">Código de acceso</label>
+      <input id="gaAccesoCodigo" type="password" autocomplete="off">
+    </div>
+    <button id="gaAccesoBtn" class="principal">Entrar</button>
+    <p id="gaAccesoMensaje" class="ayuda"></p>
+  </div>
+</div>
+
+<header>
+  <div class="marca">
+    <img class="logo oculto" alt="">
+    <div>
+      <strong id="nombreHipodromo">Remates</strong>
+      <span id="datosJornada" class="apagado"></span>
+    </div>
+  </div>
+  <div id="acceso" class="acceso oculto">
+    <span id="accesoRol" class="apagado"></span>
+    <input id="accesoCodigo" class="oculto" type="password" autocomplete="off" placeholder="Código de rol">
+    <button id="btnAccesoIngresar" class="secundario">Ingresar con código</button>
+    <button id="btnAccesoSalir" class="secundario oculto">Salir</button>
+  </div>
+  <nav id="pestanas">
+    <button data-seccion="venta" class="activa">Venta <kbd>Alt+1</kbd></button>
+    <button data-seccion="boletos">Boletos <kbd>Alt+2</kbd></button>
+    <button data-seccion="carreras">Carreras y sport <kbd>Alt+3</kbd></button>
+    <button data-seccion="pagadora">Pagadora <kbd>Alt+4</kbd></button>
+    <button data-seccion="reportes">Reportes <kbd>Alt+5</kbd></button>
+    <button data-seccion="pizarra" class="solo-multicasilla">Pizarra <kbd>Alt+6</kbd></button>
+    <button data-seccion="configuracion">Configuración <kbd>Alt+7</kbd></button>
+  </nav>
+  <button id="btnTema" class="selector-tema" type="button" title="Cambiar a modo claro" aria-label="Cambiar entre modo oscuro y modo claro">
+    <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<div id="aviso" class="aviso oculto" role="status"></div>
+
+<main>
+
+  <!-- ============================================================ VENTA -->
+  <section id="seccion-venta" class="seccion activa">
+    <div class="barra">
+      <label>Carrera
+        <select id="carreraVenta"></select>
+      </label>
+      <label>Retención
+        <input id="retencionVenta" class="chico" inputmode="decimal"> %
+      </label>
+      <button id="btnRetencionCarrera" class="secundario" type="button" title="Fija esta retención para TODA la carrera: remates nuevos y pozos ya vendidos (mientras no tenga sport)">Para toda la carrera</button>
+      <label id="campoCasillaVenta" class="oculto">Casilla
+        <select id="casillaVenta"></select>
+      </label>
+      <span id="casillaVentaFija" class="etiqueta oculto"></span>
+      <span id="avisoCarrera" class="etiqueta oculto"></span>
+      <span class="crece"></span>
+      <button id="btnRepetirRemate" class="secundario" disabled title="Carga en el pozo los mismos caballos e importes del último remate grabado">Repetir último remate</button>
+      <button id="btnVaciarPozo" class="secundario">Vaciar pozo</button>
+      <button id="btnGrabar" class="principal">Grabar e imprimir <kbd>F2</kbd></button>
+    </div>
+
+    <div class="columnas">
+      <div class="panel">
+        <h2>Caballos de la carrera</h2>
+        <table class="tabla" id="tablaCaballos">
+          <thead><tr><th class="num">N°</th><th>Nombre</th><th class="der">En este pozo</th><th class="der">Jugado hoy</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="ayuda">Hacé clic en un caballo para cargarlo. Los retirados aparecen tachados.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Pozo en armado</h2>
+
+        <div class="carga">
+          <div class="campo">
+            <label for="entradaCaballo">Caballo N°</label>
+            <input id="entradaCaballo" class="grande" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="campo crece">
+            <label for="entradaImporte">Precio</label>
+            <input id="entradaImporte" class="grande" inputmode="decimal" autocomplete="off">
+          </div>
+          <button id="btnAgregar" class="secundario alto">Agregar <kbd>Enter</kbd></button>
+        </div>
+
+        <div id="fichas" class="fichas"></div>
+
+        <table class="tabla" id="tablaPozo">
+          <thead><tr><th class="num">N°</th><th>Caballo</th><th class="der">Precio</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="ayuda" id="ayudaPozo">Cargá caballo y precio. Si repetís un caballo, se reescribe su precio.</p>
+        <p class="ayuda">Yunta (de 2 a 4 caballos que compiten a medias): escribí los caballos con “+”, por ejemplo <code>3+5</code> o <code>1+2+3+4</code>. Cobra si gana cualquiera de ellos.</p>
+
+        <div class="totales">
+          <div><span>Pozo</span><b id="totalPozo">$ 0,00</b></div>
+          <div><span>Comisión</span><b id="totalComision">$ 0,00</b></div>
+          <div class="destacado"><span>Cobra el ganador</span><b id="totalGanador">$ 0,00</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="ultimaVenta" class="panel exito oculto"></div>
+  </section>
+
+  <!-- ========================================================== BOLETOS -->
+  <section id="seccion-boletos" class="seccion">
+    <div class="barra">
+      <label>Carrera
+        <select id="carreraBoletos"><option value="">Todas</option></select>
+      </label>
+      <label class="crece">Buscar
+        <input id="buscarBoleto" placeholder="Número de boleto, caballo o nombre" autocomplete="off">
+      </label>
+      <button id="btnRefrescarBoletos" class="secundario">Actualizar <kbd>F5</kbd></button>
+    </div>
+
+    <div class="columnas">
+      <div class="panel">
+        <h2>Boletos</h2>
+        <table class="tabla clicable" id="tablaBoletos">
+          <thead><tr><th>Boleto</th><th class="num">Cab.</th><th class="der">Importe</th><th>Estado</th><th class="der">A cobrar</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="ayuda">Hacé clic en un boleto para ver el detalle, reimprimirlo o anularlo.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Remates (pozos)</h2>
+        <table class="tabla" id="tablaRemates">
+          <thead><tr><th class="num">N°</th><th class="num">Carr.</th><th class="der">Pozo</th><th class="der">Retención</th><th>Estado</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="detalleBoleto" class="panel oculto"></div>
+  </section>
+
+  <!-- ================================================ CARRERAS Y SPORT -->
+  <section id="seccion-carreras" class="seccion">
+    <div class="columnas">
+      <div class="panel">
+        <h2>Carreras</h2>
+        <table class="tabla clicable" id="tablaCarreras">
+          <thead><tr><th class="num">N°</th><th>Nombre</th><th class="num">Cab.</th><th class="der">Vendido</th><th>Sport</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button id="btnNuevaCarrera" class="secundario">Nueva carrera</button>
+      </div>
+
+      <div class="panel">
+        <h2 id="tituloEdicionCarrera">Nueva carrera</h2>
+        <div class="carga">
+          <div class="campo"><label for="carreraNumero">Número</label><input id="carreraNumero" class="chico" inputmode="numeric"></div>
+          <div class="campo crece"><label for="carreraNombre">Nombre (opcional)</label><input id="carreraNombre"></div>
+        </div>
+        <label class="bloque" for="carreraCaballos">Caballos — un caballo por línea: <code>número nombre</code></label>
+        <textarea id="carreraCaballos" rows="9" spellcheck="false"></textarea>
+        <div class="carga">
+          <div class="campo"><label for="generarHasta">Generar 1 al…</label><input id="generarHasta" class="chico" inputmode="numeric" value="10"></div>
+          <button id="btnGenerarCaballos" class="secundario">Generar</button>
+          <span class="crece"></span>
+          <button id="btnGuardarCarrera" class="principal">Guardar carrera</button>
+        </div>
+        <div id="accionesCarrera" class="oculto">
+          <hr>
+          <p id="avisoCarreraBloqueada" class="ayuda oculto">Sport cargado: la carrera está bloqueada.</p>
+          <h3>Caballos en juego</h3>
+          <table class="tabla" id="tablaCaballosCarrera">
+            <thead><tr><th class="num">N°</th><th>Nombre</th><th>Estado</th><th class="der">Jugado</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+
+          <hr>
+          <h3>Sport (resultado oficial)</h3>
+          <p class="ayuda">Cobra el boleto del mejor puesto que tenga jugada en cada pozo: no hace falta que haya boleto sobre el 1°.<br><b>Empate en el ganador:</b> escribí los caballos con punto en el 1°, por ejemplo <code>2.1</code>. El pozo (ya sin comisión) se divide en partes iguales entre los empatados que tengan boleto en ese pozo.</p>
+          <div class="carga">
+            <div class="campo"><label for="sport1">1°</label><input id="sport1" class="chico" inputmode="decimal" title="Un caballo, o varios empatados separados por punto: 2.1" autocomplete="off"></div>
+            <div class="campo"><label for="sport2">2° (opc.)</label><input id="sport2" class="chico" inputmode="numeric"></div>
+            <div class="campo"><label for="sport3">3° (opc.)</label><input id="sport3" class="chico" inputmode="numeric"></div>
+            <div class="campo"><label for="sport4">4° (opc.)</label><input id="sport4" class="chico" inputmode="numeric"></div>
+            <div class="campo"><label for="sport5">5° (opc.)</label><input id="sport5" class="chico" inputmode="numeric"></div>
+            <div class="campo"><label for="sport6">6° (opc.)</label><input id="sport6" class="chico" inputmode="numeric"></div>
+          </div>
+          <div class="carga">
+            <span class="crece"></span>
+            <button id="btnBorrarSport" class="peligro oculto">Borrar sport</button>
+            <button id="btnCargarSport" class="principal">Cargar sport y liquidar</button>
+          </div>
+          <div id="resultadoSport" class="oculto"></div>
+          <hr>
+          <h3>Comisión del rematador para esta carrera</h3>
+          <p class="ayuda">En blanco, usa el % global de Configuración.</p>
+          <div class="carga">
+            <div class="campo"><label for="porcentajeRematadorCarrera">% rematador</label><input id="porcentajeRematadorCarrera" class="chico" inputmode="decimal"></div>
+            <button id="btnPorcentajeRematadorCarrera" class="secundario" type="button">Guardar</button>
+          </div>
+
+          <hr>
+          <h3>Anular la carrera completa</h3>
+          <p class="ayuda">Si la carrera se suspende: se anulan todos los pozos y cada boleto se devuelve por lo apostado (reintegro, sin comisión). Se puede deshacer hasta que se pague el primer reintegro.</p>
+          <div class="carga">
+            <button id="btnAnularCarrera" class="peligro">Anular carrera</button>
+            <button id="btnDeshacerAnulacion" class="secundario oculto">Deshacer anulación</button>
+          </div>
+          <button id="btnBorrarCarrera" class="peligro chico-boton">Borrar esta carrera</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= PAGADORA -->
+  <section id="seccion-pagadora" class="seccion">
+    <div class="panel centrado">
+      <h2>Pagar un boleto</h2>
+      <div class="carga carga-grande">
+        <input id="buscarPago" class="enorme" placeholder="Número de boleto" autocomplete="off">
+        <button id="btnConsultarPago" class="secundario alto">Consultar <kbd>Enter</kbd></button>
+      </div>
+      <div id="resultadoPago" class="resultado-pago oculto"></div>
+      <div id="loteDePago" class="oculto" style="margin-top:18px"></div>
+
+      <details id="pgImpresion" class="impresion-pagadora">
+        <summary>Impresión de esta terminal</summary>
+        <p class="ayuda"><b>Por el navegador</b> imprime en la impresora de esta PC (la elegís en el diálogo de impresión). <b>Directo a térmica</b> imprime sin diálogo en una impresora de Windows de la PC principal: para usar la de esta PC, compartila en Windows y escribí su nombre de red (<code>\\NOMBRE-PC\Impresora</code>).</p>
+        <div class="carga">
+          <div class="campo">
+            <label for="pgModo">Cómo imprime esta terminal</label>
+            <select id="pgModo">
+              <option value="navegador">Por el navegador</option>
+              <option value="termica">Directo a una impresora térmica</option>
+            </select>
+          </div>
+          <div id="pgTermicaCampos" class="carga oculto">
+            <div class="campo crece">
+              <label for="pgImpresora">Impresora</label>
+              <input id="pgImpresora" list="pgListaImpresoras" placeholder="Nombre exacto en Windows, o \\PC\Impresora">
+              <datalist id="pgListaImpresoras"></datalist>
+            </div>
+            <div class="campo">
+              <label for="pgColumnas">Ancho del papel</label>
+              <select id="pgColumnas"><option value="32">58mm (32 columnas)</option><option value="42">80mm (42 columnas)</option></select>
+            </div>
+          </div>
+        </div>
+        <p class="ayuda" id="pgAvisoImpresoras"></p>
+        <button id="btnPgGuardarImpresion" class="secundario">Guardar</button>
+      </details>
+    </div>
+  </section>
+
+  <!-- ========================================================= REPORTES -->
+  <section id="seccion-reportes" class="seccion">
+    <div class="columnas">
+      <div class="panel">
+        <h2>Reportes</h2>
+        <div class="campo"><label for="reporteJornada">Jornada</label>
+          <select id="reporteJornada"><option value="actual">Jornada actual (en curso)</option></select>
+        </div>
+        <div class="campo"><label for="reporteCarrera">Alcance</label>
+          <select id="reporteCarrera"><option value="">Toda la reunión</option></select>
+        </div>
+        <div class="carga">
+          <span class="crece"></span>
+          <button id="btnRespaldarDesdeReportes" class="secundario">Guardar un respaldo ahora</button>
+          <button id="btnExportarReporteCsv" class="secundario">Exportar CSV (Excel)</button>
+          <button id="btnImprimirReporteTicket" class="secundario oculto">Ver como ticket</button>
+          <button id="btnImprimirReporteTermico" class="secundario">Imprimir por térmica</button>
+          <button id="btnImprimirReporte" class="principal">Ver / imprimir reporte</button>
+        </div>
+        <p class="ayuda">Cada vez que se reinicia para una jornada nueva, la anterior queda archivada en su propia carpeta, con sus reportes ya guardados — no hace falta guardar nada aparte. El respaldo manual es solo para tener un punto extra durante el día.</p>
+        <p class="ayuda">El CSV trae el detalle de boletos (uno por fila) del alcance elegido arriba, listo para abrir en Excel.</p>
+        <p class="ayuda">Por térmica y por ticket siempre sale como el total (carrera | pozo | comisión | apostador, con la cantidad de boletos a pagar), de toda la reunión o de la carrera elegida, sin el detalle por remate. Eligiendo una carrera puntual como alcance, la versión A4 ("Ver / imprimir reporte") sí trae el detalle de caballos, remates y boletos de esa carrera.</p>
+
+        <hr>
+        <h3>Rendición por caja</h3>
+        <p class="ayuda">Una rendición por caja (registradora/impresora): caja 1 = caballos 1, 4, 7…; caja 2 = 2, 5, 8…; caja 3 = 3, 6, 9… Usa el "Alcance" de arriba: toda la jornada o una carrera.</p>
+        <div class="carga">
+          <div class="campo"><label for="reporteCaja">Caja</label>
+            <select id="reporteCaja"><option value="">Todas</option><option value="1">Caja 1</option><option value="2">Caja 2</option><option value="3">Caja 3</option></select>
+          </div>
+          <span class="crece"></span>
+          <button id="btnVerPorCajaTicket" class="secundario">Ver como ticket</button>
+          <button id="btnImprimirPorCajaTermico" class="principal">Imprimir por térmica</button>
+        </div>
+
+        <hr>
+        <h3>Boletos a pagar</h3>
+        <p class="ayuda">Ganadores y reintegros que todavía no se cobraron, para repartir entre los cobradores: jornada, carrera, cada boleto con su importe a cobrar y el total. Usa el "Alcance" de arriba (una carrera o toda la jornada). Sólo de la jornada en curso.</p>
+        <div class="carga">
+          <span class="crece"></span>
+          <button id="btnVerAPagarTicket" class="secundario">Ver como ticket</button>
+          <button id="btnImprimirAPagarTermico" class="principal">Imprimir por térmica</button>
+        </div>
+
+        <hr>
+        <h3>Reporte por pozo</h3>
+        <p class="ayuda">Elegí una carrera en "Alcance". Por cada pozo: carrera, remate, total de competidores y, de cada uno, importe, descuento y neto a pagar, con los totales y la cantidad de boletos a pagar.</p>
+        <div class="campo"><label for="reportePozo">Pozo</label>
+          <select id="reportePozo"><option value="">Elegí una carrera en “Alcance”</option></select>
+        </div>
+        <div class="carga">
+          <span class="crece"></span>
+          <button id="btnVerPorPozoTicket" class="secundario">Ver como ticket</button>
+          <button id="btnImprimirPorPozoTermico" class="principal">Imprimir por térmica</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Jornadas archivadas</h2>
+        <table class="tabla clicable" id="tablaReportesReuniones">
+          <thead><tr><th>Jornada</th><th>Fecha</th><th class="der">Carreras</th><th class="der">Boletos</th><th>Archivada</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="ayuda">Se archiva sola cada vez que se reinician los datos para una jornada nueva (Configuración → Reiniciar datos).</p>
+
+        <hr>
+        <h3>Reportes guardados</h3>
+        <p class="ayuda">De la jornada elegida arriba. Quedan tal cual se generaron, aunque después cambie el sistema. Al cerrar una jornada se guardan solos.</p>
+        <table class="tabla" id="tablaReportesGuardados">
+          <thead><tr><th>Reporte</th><th>Guardado</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="carga">
+          <span class="crece"></span>
+          <button id="btnGuardarReportes" class="secundario" title="Guarda ahora los reportes de la jornada en curso (jornada, rendición por caja y cada carrera)">Guardar reportes de la jornada</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= PIZARRA -->
+  <section id="seccion-pizarra" class="seccion solo-multicasilla">
+    <div class="panel">
+      <div class="carga">
+        <h2>Pizarra en vivo</h2>
+        <span class="crece"></span>
+        <span class="apagado">Se actualiza sola cada pocos segundos.</span>
+      </div>
+      <p class="ayuda">Pozo bruto apostado, retención efectiva y utilidad al hipódromo, por casilla — una tarjeta por casilla, agrupadas por carrera y, al final, el total de la jornada. "Estimada" mientras el remate sigue vigente; "real" cuando ya se cargó el sport de todos los remates de esa casilla.</p>
+      <div class="pz-buscador"><input id="pizarraBuscar" type="search" placeholder="Buscar carrera por número o nombre…"></div>
+      <div id="pizarraCarreras"></div>
+      <h3>Total jornada</h3>
+      <div id="pizarraTotal" class="pz-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================================================== CONFIGURACIÓN -->
+  <section id="seccion-configuracion" class="seccion">
+    <div class="columnas">
+      <div class="panel">
+        <h2>Configuración</h2>
+        <div class="campo"><label for="cfgHipodromo">Hipódromo</label><input id="cfgHipodromo"></div>
+        <div class="carga">
+          <div class="campo"><label for="cfgCodigo">Código de jornada</label><input id="cfgCodigo" class="chico"></div>
+          <div class="campo"><label for="cfgFecha">Fecha</label><input id="cfgFecha" type="date"></div>
+        </div>
+        <p class="ayuda">El código de jornada es el prefijo del número de boleto (por ejemplo <code>192-000001</code>).</p>
+        <div class="carga">
+          <div class="campo"><label for="cfgRetencion">Retención por defecto (%)</label><input id="cfgRetencion" class="chico" inputmode="decimal"></div>
+        <div class="campo"><label for="cfgRematador">Rematador (% del total bruto, se resta a la comisión del hipódromo)</label><input id="cfgRematador" class="chico" inputmode="decimal"></div>
+          <div class="campo crece"><label for="cfgVendedor">Nombre de esta terminal</label><input id="cfgVendedor"></div>
+        </div>
+        <div class="campo"><label for="cfgFichas">Fichas de carga rápida (separadas por coma)</label><input id="cfgFichas"></div>
+        <div class="campo"><label for="cfgTextoLegal">Texto legal a pie del ticket (opcional)</label><textarea id="cfgTextoLegal" rows="3" placeholder="Todavía sin definir — se puede dejar en blanco por ahora."></textarea></div>
+        <p class="ayuda">Si se completa, aparece al final de cada ticket de venta (impreso por navegador o por térmica). En blanco, el ticket no muestra nada ahí.</p>
+        <button id="btnGuardarConfiguracion" class="principal">Guardar configuración</button>
+
+        <hr>
+        <h3>Acceso desde otras terminales</h3>
+        <p class="ayuda">Esta PC siempre tiene acceso total. Quien se conecta por red ve <b>solo la Pagadora</b>, salvo que escriba el código de otro rol. Dejá un código en blanco para que ese rol no se pueda pedir por red.</p>
+        <div class="carga">
+          <div class="campo"><label for="cfgAccesoAdmin">Código Administrador (todo)</label><input id="cfgAccesoAdmin" autocomplete="off"></div>
+          <div class="campo solo-multicasilla"><label for="cfgAccesoJerarquico">Código Jerárquico (solo ve pizarra y reportes)</label><input id="cfgAccesoJerarquico" autocomplete="off"></div>
+        </div>
+
+        <h4>Vendedores (Venta y Boletos<span class="solo-multicasilla">, cada uno atado a su casilla</span>)</h4>
+        <datalist id="cfgListaCasillas"></datalist>
+        <table class="tabla" id="tablaAccesoVendedores"><tbody></tbody></table>
+        <button id="btnAgregarAccesoVendedor" class="secundario solo-multicasilla" type="button">+ Agregar vendedor</button>
+
+        <h4>Pagadoras</h4>
+        <p class="ayuda solo-multicasilla">Casilla opcional: en blanco, esa pagadora ve y cobra los boletos de todas; con una casilla puntual, sólo los de la suya.</p>
+        <table class="tabla" id="tablaAccesoPagadoras"><tbody></tbody></table>
+        <button id="btnAgregarAccesoPagadora" class="secundario solo-multicasilla" type="button">+ Agregar pagadora</button>
+
+        <p class="ayuda">Mínimo 4 caracteres por código; todos tienen que ser distintos entre sí. Al guardar, los que están conectados por red tienen que volver a entrar.</p>
+        <button id="btnGuardarAccesos" class="secundario">Guardar códigos de acceso</button>
+
+        <div class="solo-multicasilla">
+          <hr>
+          <h3>Casillas (multicasilla)</h3>
+          <p class="ayuda">
+            Un puesto de venta. Dejalo vacío para operar con un solo puesto (como siempre). Cada casilla
+            puede tener su propia retención por defecto (si no, usa la de arriba) y sus propias impresoras
+            por caja (si no, usa las de "Impresoras por caja/vendedor"). El nombre de la casilla es el mismo
+            texto que va a quedar como "Vendedor" en cada remate — con eso la Pizarra arma su desglose.
+          </p>
+          <table class="tabla" id="tablaCasillas">
+            <thead><tr><th>Nombre</th><th>Retención (%)</th><th>Impr. caja 1</th><th>Impr. caja 2</th><th>Impr. caja 3</th><th>Emergencia</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <button id="btnAgregarCasilla" class="secundario" type="button">+ Agregar casilla</button>
+          <button id="btnGuardarCasillas" class="secundario">Guardar casillas</button>
+        </div>
+
+        <hr>
+        <h3>Licencia</h3>
+        <p class="ayuda">¿Te mandaron una licencia nueva (por ejemplo, para sumar multicasilla)? Cargala de nuevo acá.</p>
+        <button id="btnCambiarLicencia" class="secundario" type="button">Cambiar licencia</button>
+      </div>
+
+      <div class="panel">
+        <h2>Resumen del día</h2>
+        <table class="tabla" id="tablaResumen"><tbody></tbody></table>
+
+        <hr>
+        <h3>Datos</h3>
+        <p class="ayuda" id="rutaDatos"></p>
+        <button id="btnRespaldar" class="secundario">Guardar un respaldo ahora</button>
+
+        <hr>
+        <h3>Impresión (de esta terminal)</h3>
+        <p class="ayuda">Cada terminal elige su propia impresora — no es una configuración del sistema entero.</p>
+        <div class="campo">
+          <label for="cfgModoImpresion">Cómo imprime esta terminal</label>
+          <select id="cfgModoImpresion">
+            <option value="navegador">Por el navegador (cualquier impresora instalada en Windows)</option>
+            <option value="termica">Directo a una impresora térmica (ESC/POS, sin diálogo)</option>
+            <option value="termica-por-caja">Repartido por caja/vendedor (cada boleto sale por la impresora de su caja)</option>
+          </select>
+        </div>
+        <div id="cfgTermicaCampos" class="oculto">
+          <div class="carga">
+            <div class="campo crece">
+              <label for="cfgImpresoraTermica">Impresora de ESTA terminal</label>
+              <input id="cfgImpresoraTermica" list="cfgListaImpresoras" placeholder="Nombre exacto en Windows, o \\PC\Impresora">
+              <datalist id="cfgListaImpresoras"></datalist>
+            </div>
+            <div class="campo">
+              <label for="cfgColumnasTermica">Ancho del papel</label>
+              <select id="cfgColumnasTermica">
+                <option value="32">58mm (32 columnas)</option>
+                <option value="42">80mm (42 columnas)</option>
+              </select>
+            </div>
+          </div>
+          <p class="ayuda" id="cfgAvisoTerminalPorCaja"></p>
+          <p class="ayuda" id="cfgAvisoImpresoras"></p>
+        </div>
+        <button id="btnGuardarImpresion" class="secundario">Guardar preferencia de impresión</button>
+
+        <hr>
+        <h3>Impresoras por caja/vendedor</h3>
+        <p class="ayuda">
+          Configuración del sistema entero (no de esta terminal sola): con "Repartido por caja/vendedor"
+          elegido arriba, cada boleto de un remate sale por la impresora de acá según el caballo —
+          caballo 1, 4, 7... a la caja 1; 2, 5, 8... a la caja 2; 3, 6, 9... a la caja 3.
+        </p>
+        <div class="carga">
+          <div class="campo"><label for="cfgImpresoraCaja1">Impresora caja 1</label><input id="cfgImpresoraCaja1" list="cfgListaImpresoras"></div>
+          <div class="campo"><label for="cfgImpresoraCaja2">Impresora caja 2</label><input id="cfgImpresoraCaja2" list="cfgListaImpresoras"></div>
+          <div class="campo"><label for="cfgImpresoraCaja3">Impresora caja 3</label><input id="cfgImpresoraCaja3" list="cfgListaImpresoras"></div>
+        </div>
+        <div class="campo">
+          <label for="cfgImpresoraDeEmergencia">Si alguna impresora falla: mandar TODO por la caja</label>
+          <select id="cfgImpresoraDeEmergencia">
+            <option value="">Ninguna — cada caja la suya (normal)</option>
+            <option value="1">Caja 1, para todos los caballos</option>
+            <option value="2">Caja 2, para todos los caballos</option>
+            <option value="3">Caja 3, para todos los caballos</option>
+          </select>
+        </div>
+        <button id="btnGuardarImpresorasPorCaja" class="secundario">Guardar impresoras por caja</button>
+
+        <hr>
+        <h3>Código de uso</h3>
+        <p class="ayuda" id="estadoCodigoDeUso"></p>
+
+        <hr>
+        <h3 class="peligro-titulo">Reiniciar todos los datos</h3>
+        <p class="ayuda">Borra carreras, remates y boletos para arrancar una jornada nueva. Antes de borrar se guarda un respaldo con la fecha y la hora.</p>
+        <div class="carga">
+          <div class="campo crece">
+            <label for="confirmacionReinicio">Escribí <b>REINICIAR</b> para confirmar</label>
+            <input id="confirmacionReinicio" autocomplete="off">
+          </div>
+          <label class="checkbox"><input type="checkbox" id="conservarConfiguracion" checked> Conservar esta configuración</label>
+          <button id="btnReiniciar" class="peligro">Reiniciar datos</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span id="pieTerminal"></span>
+  <span class="crece"></span>
+  <span id="atajosTeclado" class="apagado">Atajos: <kbd>Alt+1..7</kbd> secciones · <kbd>F2</kbd> grabar · <kbd>Enter</kbd> agregar · <kbd>Supr</kbd> quitar · <kbd>Esc</kbd> limpiar</span>
+  <span class="desarrollador" style="flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;border-top:1px solid var(--borde);padding-top:8px">Desarrollado por 
+    <img id="logoDesarrollador" src="logo.png" alt="" style="max-height:32px;max-width:120px" onerror="this.style.display='none'">
+  </span>
+</footer>
+
+<script>
+  (function () {
+    var boton = document.getElementById('btnTema');
+    boton.addEventListener('click', alternarTema);
+    boton.title = document.documentElement.getAttribute('data-theme') === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+    logoDelDesarrollador();
+  })();
+</script>
+<script src="formato.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
