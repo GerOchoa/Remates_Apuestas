@@ -298,7 +298,7 @@ public static class Reportes
             html.Append($"<td>{E(OrdenDeLlegada(c))}</td>");
             html.Append($"<td class=\"d\">{Plata(c.PozoVendido)}</td>");
             html.Append($"<td class=\"d\">{Plata(c.Comision)}</td>");
-            var rematadorC = Vistas.ImporteRematador(estado, c.PozoVendido);
+            var rematadorC = Math.Round(c.PozoVendido * (c.PorcentajeRematadorPropio ?? estado.Configuracion.PorcentajeRematador), 2, MidpointRounding.AwayFromZero);
             html.Append($"<td class=\"d\">{Plata(rematadorC)}</td>");
             html.Append($"<td class=\"d\">{Plata(c.Comision - rematadorC)}</td>");
             html.Append($"<td class=\"d\">{Plata(c.Apostador)}</td>");
@@ -315,7 +315,8 @@ public static class Reportes
             html.Append("<td><b>Total jornada</b></td>");
             html.Append("<td></td>");
             html.Append($"<td class=\"d\"><b>{Plata(carreras.Sum(c => c.PozoVendido))}</b></td>");
-            var rematadorTotal = Vistas.ImporteRematador(estado, carreras.Sum(c => c.PozoVendido));
+            var rematadorTotal = carreras.Sum(c =>
+                Math.Round(c.PozoVendido * (c.PorcentajeRematadorPropio ?? estado.Configuracion.PorcentajeRematador), 2, MidpointRounding.AwayFromZero));
             html.Append($"<td class=\"d\"><b>{Plata(carreras.Sum(c => c.Comision))}</b></td>");
             html.Append($"<td class=\"d\"><b>{Plata(rematadorTotal)}</b></td>");
             html.Append($"<td class=\"d\"><b>{Plata(carreras.Sum(c => c.Comision) - rematadorTotal)}</b></td>");

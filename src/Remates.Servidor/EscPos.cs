@@ -502,7 +502,7 @@ public static class ReportesTermicos
             t.Negrita(true).Linea(titulo).Negrita(false);
             t.Dos("  Pozo", Plata(c.PozoVendido));
             t.Dos("  Comision", Plata(c.Comision));
-            var rematadorC = Vistas.ImporteRematador(estado, c.PozoVendido);
+            var rematadorC = Math.Round(c.PozoVendido * (c.PorcentajeRematadorPropio ?? estado.Configuracion.PorcentajeRematador), 2, MidpointRounding.AwayFromZero);
             t.Dos("  Rematador", Plata(rematadorC));
             t.Dos("  Saldo hipodromo", Plata(c.Comision - rematadorC));
             t.Dos("  Apostador", Plata(c.Apostador));
@@ -511,7 +511,8 @@ public static class ReportesTermicos
 
         t.Negrita(true);
         t.Dos("Total Pozo", Plata(carreras.Sum(c => c.PozoVendido)));
-        var rematadorTotal = Vistas.ImporteRematador(estado, carreras.Sum(c => c.PozoVendido));
+        var rematadorTotal = carreras.Sum(c =>
+            Math.Round(c.PozoVendido * (c.PorcentajeRematadorPropio ?? estado.Configuracion.PorcentajeRematador), 2, MidpointRounding.AwayFromZero));
         t.Dos("Total Comision", Plata(carreras.Sum(c => c.Comision)));
         t.Dos("Total Rematador", Plata(rematadorTotal));
         t.Dos("Total Saldo hipodromo", Plata(carreras.Sum(c => c.Comision) - rematadorTotal));

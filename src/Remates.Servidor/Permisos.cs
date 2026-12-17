@@ -53,6 +53,7 @@ public static class Permisos
         ("POST", new(@"^/api/boletos/[^/]+/ticket-termico(-por-caja)?$", RegexOptions.IgnoreCase)),
         ("POST", new(@"^/api/boletos/[^/]+/cancelar$", RegexOptions.IgnoreCase)),
         ("GET",  new(@"^/api/admin/impresoras$", RegexOptions.IgnoreCase)),
+        ("GET",  new(@"^/api/reportes(/.*)?$", RegexOptions.IgnoreCase)),
     };
 
     // Para todos (incluso sin rol): saber qué rol se tiene, entrar con un código, salir.
@@ -100,7 +101,7 @@ public static class Permisos
     public static string[] Pestanas(Rol rol) => rol switch
     {
         Rol.Administrador => new[] { "venta", "boletos", "carreras", "pagadora", "reportes", "pizarra", "configuracion" },
-        Rol.Vendedor => new[] { "venta", "boletos" },
+        Rol.Vendedor => new[] { "venta", "boletos", "reportes" },
         Rol.Pagadora => new[] { "pagadora" },
         Rol.Jerarquico => new[] { "pizarra", "reportes" },
         _ => Array.Empty<string>(),
